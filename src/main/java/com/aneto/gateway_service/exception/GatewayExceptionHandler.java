@@ -26,7 +26,6 @@ public class GatewayExceptionHandler extends AbstractErrorWebExceptionHandler {
     public GatewayExceptionHandler(ErrorAttributes errorAttributes,
                                    ApplicationContext applicationContext,
                                    ServerCodecConfigurer configurer) {
-        // Instancia manualmente em vez de pedir o bean ao Spring
         super(errorAttributes, new WebProperties.Resources(), applicationContext);
         this.setMessageWriters(configurer.getWriters());
     }
@@ -37,11 +36,27 @@ public class GatewayExceptionHandler extends AbstractErrorWebExceptionHandler {
     }
 
     private Mono<ServerResponse> renderErrorResponse(ServerRequest request) {
-        Map<String, Object> errorAttrs = getErrorAttributes(request, ErrorAttributeOptions.defaults());
+        ErrorAttributeOptions options = ErrorAttributeOptions.of(
+                ErrorAttributeOptions.Include.MESSAGE,
+                ErrorAttributeOptions.Include.EXCEPTION
+        );
+        Map<String, Object> errorAttrs = getErrorAttributes(request, options);
+
         int status = (int) errorAttrs.getOrDefault("status", 500);
         String path = request.path();
+        Object errorType = errorAttrs.get("error");
+        Object exception = errorAttrs.get("exception");
+        Object detailMessage = errorAttrs.get("message");
 
-        log.warn("Gateway não encontrou rota ou falhou: status={} path={}", status, path);
+        log.warn(
+                "Gateway falhou: status={} method={} path={} error={} exception={} message={}",
+                status,
+                request.method(),
+                path,
+                errorType,
+                exception,
+                detailMessage
+        );
 
         Map<String, Object> body = Map.of(
                 "message", "Rota não encontrada ou serviço indisponível: " + path,
