@@ -63,9 +63,13 @@ spring:
             - id: registo-horas-service
               uri: "${URI_REGISTO_HORAS:http://localhost:8083}"
               predicates:
-                - Path=/api/registos/**, /api/ausencias/**, /api/v1/training/**, /api/v1/concertos/**, /api/v1/perfil/**, /api/v1/eventos/**, /api/v1/planos/**, /api/admin/expenses, /api/v1/admin/monitoring/**, /api/admin/exercises/**, /api/precos-pt/**, /api/registros-treino/**, /api/planosPagamento/**
+                - Path=/api/registos/**, /api/ausencias/**, /api/v1/training/**, /api/v1/concertos/**, /api/v1/cinema/**, /api/v1/perfil/**, /api/v1/eventos/**, /api/v1/planos/**, /api/v1/orcamento, /api/v1/orcamento/**, /api/admin/expenses, /api/v1/admin/monitoring/**, /api/admin/exercises/**, /api/precos-pt/**, /api/registros-treino/**, /api/planosPagamento/**
               filters:
                 - JwtAuthFilter
 
+            - id: billing-service
+              uri: "${BILLING_SERVICE_URL:http://localhost:8084}"
+              predicates:
+                - Path=/api/v1/billing/**
 jwt:
   secret: ${JWT_SECRET:chave_secreta-principal-aneto-registo-horas-seguranca-2025-api-gateway}
