@@ -15,6 +15,7 @@ import org.springframework.web.server.ServerWebExchange;
 import reactor.core.publisher.Mono;
 
 import java.util.List;
+import java.util.UUID;
 import java.util.stream.Collectors;
 
 @Component
@@ -23,19 +24,15 @@ public class JwtAuthFilter extends AbstractGatewayFilterFactory<JwtAuthFilter.Co
     private static final Logger LOGGER = LoggerFactory.getLogger(JwtAuthFilter.class);
     private static final String BEARER_PREFIX = "Bearer ";
 
-    // Injeção por Construtor (Forma mais segura e obrigatória)
     private final JwtService jwtService;
 
-    // O Spring irá injetar automaticamente o JwtService aqui
     public JwtAuthFilter(JwtService jwtService) {
         super(Config.class);
         this.jwtService = jwtService;
         LOGGER.info("JwtAuthFilter inicializado com JwtService injetado.");
     }
 
-    // Configuração vazia (necessária para AbstractGatewayFilterFactory)
     public static class Config {
-        // Nada a configurar de momento
     }
 
     @Override
@@ -43,12 +40,10 @@ public class JwtAuthFilter extends AbstractGatewayFilterFactory<JwtAuthFilter.Co
         return (exchange, chain) -> {
             ServerHttpRequest request = exchange.getRequest();
 
-            // 1. Verifica se tem o Header de Autorização
             if (!request.getHeaders().containsKey(HttpHeaders.AUTHORIZATION)) {
                 return this.onError(exchange, "Header de Autorização não encontrado.", HttpStatus.UNAUTHORIZED);
             }
 
-            // 2. Extrai e valida o Token
             String authHeader = request.getHeaders().getFirst(HttpHeaders.AUTHORIZATION);
             String token = null;
 
@@ -60,9 +55,7 @@ public class JwtAuthFilter extends AbstractGatewayFilterFactory<JwtAuthFilter.Co
                 return this.onError(exchange, "Token JWT inválido ou expirado.", HttpStatus.UNAUTHORIZED);
             }
 
-            // 3. Extrai as Claims e adiciona os headers
             Claims claims = jwtService.extractAllClaims(token);
-            // Prossegue com a requisição, adicionando os Headers
             ServerWebExchange mutatedExchange = addClaimsToHeaders(exchange, claims);
 
             return chain.filter(mutatedExchange);
@@ -72,45 +65,69 @@ public class JwtAuthFilter extends AbstractGatewayFilterFactory<JwtAuthFilter.Co
     private Mono<Void> onError(ServerWebExchange exchange, String reason, HttpStatus httpStatus) {
         ServerHttpResponse response = exchange.getResponse();
         response.setStatusCode(httpStatus);
-        // Adiciona um header com o motivo do erro (Não é padrão no Spring Gateway)
         response.getHeaders().add("X-Auth-Error", reason);
         return response.setComplete();
     }
 
-    /**
-     * Extrai o ‘ID’ do utilizador (subject) e as roles do JWT e adiciona-os
-     * como headers no request para os serviços downstream.
-     */
     private ServerWebExchange addClaimsToHeaders(ServerWebExchange exchange, Claims claims) {
+        String subject = claims.getSubject();
+        String userPublicId = resolveUserPublicId(claims, subject);
+        String username = firstNonBlank(claims.get("username", String.class), subject);
 
-        // Obtém o Subject (SUB) como o ‘ID’/Username do utilizador
-        String userId = claims.getSubject();
-
-        // Obtém as Roles (o campo "roles" deve ser configurado na geração do ‘token’ no Auth Service)
         @SuppressWarnings("unchecked")
         List<String> rolesList = claims.get("roles", List.class);
 
-        // 🔑 CORREÇÃO CRÍTICA: Garantir que a Role tem o prefixo "ROLE_" (padrão do Spring Security)
         List<String> prefixedRoles = (rolesList != null)
                 ? rolesList.stream()
-                .map(role -> role.toUpperCase().startsWith("ROLE_") ? role.toUpperCase() : "ROLE_" + role.toUpperCase())
+                .map(role -> {
+                    String upper = role.toUpperCase();
+                    return upper.startsWith("ROLE_") ? upper : "ROLE_" + upper;
+                })
                 .collect(Collectors.toList())
-                : List.of("ROLE_ESTAGIÁRIO"); // Fallback seguro (e com o prefixo)
+                : List.of("ROLE_ESTAGIÁRIO");
 
         String rolesHeader = String.join(",", prefixedRoles);
-        LOGGER.info("Roles enviadas para o serviço de destino: {}", rolesHeader);
+        LOGGER.info("X-User-Id enviado para downstream: {} | Roles: {}", userPublicId, rolesHeader);
 
-
-        // Constrói uma nova requisição com os novos headers
-        ServerHttpRequest mutatedRequest = exchange.getRequest().mutate()
-                .header("X-User-Id", userId)
-                // ✅ Agora envia no formato correto (ROLE_ADMIN, ROLE_ESTAGIÁRIO, etc.)
+        ServerHttpRequest.Builder requestBuilder = exchange.getRequest().mutate()
                 .header("X-User-Roles", rolesHeader)
-                // Remove o ‘token’ de autorização para segurança, se desejar (opcional)
-                .headers(headers -> headers.remove(HttpHeaders.AUTHORIZATION))
-                .build();
+                .headers(headers -> headers.remove(HttpHeaders.AUTHORIZATION));
 
-        // Retorna um novo ServerWebExchange com a requisição modificada
+        if (userPublicId != null) {
+            requestBuilder.header("X-User-Id", userPublicId);
+        }
+        if (username != null) {
+            requestBuilder.header("X-User-Name", username);
+        }
+
+        ServerHttpRequest mutatedRequest = requestBuilder.build();
         return exchange.mutate().request(mutatedRequest).build();
+    }
+
+    private String resolveUserPublicId(Claims claims, String subject) {
+        String claimPublicId = claims.get("userPublicId", String.class);
+        if (claimPublicId != null && !claimPublicId.isBlank()) {
+            return claimPublicId.trim();
+        }
+
+        // Fallback apenas caso o subject já seja um UUID válido
+        if (subject != null && !subject.isBlank()) {
+            try {
+                return UUID.fromString(subject.trim()).toString();
+            } catch (IllegalArgumentException ignored) {
+            }
+        }
+
+        return subject;
+    }
+
+    private String firstNonBlank(String... values) {
+        if (values == null) return null;
+        for (String v : values) {
+            if (v != null && !v.isBlank()) {
+                return v.trim();
+            }
+        }
+        return null;
     }
 }
