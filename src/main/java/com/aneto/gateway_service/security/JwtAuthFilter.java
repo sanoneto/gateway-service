@@ -89,19 +89,27 @@ public class JwtAuthFilter extends AbstractGatewayFilterFactory<JwtAuthFilter.Co
         String rolesHeader = String.join(",", prefixedRoles);
         LOGGER.info("X-User-Id enviado para downstream: {} | Roles: {}", userPublicId, rolesHeader);
 
-        ServerHttpRequest.Builder requestBuilder = exchange.getRequest().mutate()
-                .header("X-User-Roles", rolesHeader)
-                .headers(headers -> headers.remove(HttpHeaders.AUTHORIZATION));
-
-        if (userPublicId != null) {
-            requestBuilder.header("X-User-Id", userPublicId);
-        }
-        if (username != null) {
-            requestBuilder.header("X-User-Name", username);
-        }
+        String path = exchange.getRequest().getPath().pathWithinApplication().value();
+        ServerHttpRequest.Builder requestBuilder = exchange.getRequest().mutate().headers(headers -> {
+            headers.remove("X-User-Id");
+            headers.remove("X-User-Name");
+            headers.remove("X-User-Roles");
+            headers.set("X-User-Roles", rolesHeader);
+            if (userPublicId != null) headers.set("X-User-Id", userPublicId);
+            if (username != null) headers.set("X-User-Name", username);
+            if (!requiresVerifiedIdentityDownstream(path)) headers.remove(HttpHeaders.AUTHORIZATION);
+        });
 
         ServerHttpRequest mutatedRequest = requestBuilder.build();
         return exchange.mutate().request(mutatedRequest).build();
+    }
+
+    private boolean requiresVerifiedIdentityDownstream(String path) {
+        return isUnder(path, "/api/v1/training") || isUnder(path, "/api/v1/planos") || isUnder(path, "/api/planos");
+    }
+
+    private boolean isUnder(String path, String prefix) {
+        return path.equals(prefix) || path.startsWith(prefix + "/");
     }
 
     private String resolveUserPublicId(Claims claims, String subject) {
