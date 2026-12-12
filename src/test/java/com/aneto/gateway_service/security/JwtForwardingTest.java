@@ -19,6 +19,7 @@ class JwtForwardingTest {
             "/api/v1/training/workout-session/fixture, true",
             "/api/v1/planos/fixture/reativar, true",
             "/api/planos/fixture, true",
+            "/api/admin/exercises/1, true",
             "/api/v1/concertos, false"
     })
     void forwardsVerifiedBearerOnlyToProtectedTrainingRoutes(String path, boolean forward) {
