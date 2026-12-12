@@ -20,6 +20,7 @@ class JwtForwardingTest {
             "/api/v1/planos/fixture/reativar, true",
             "/api/planos/fixture, true",
             "/api/admin/exercises/1, true",
+            "/api/auth/logout/fixture, true",
             "/api/v1/concertos, false"
     })
     void forwardsVerifiedBearerOnlyToProtectedTrainingRoutes(String path, boolean forward) {
@@ -36,7 +37,9 @@ class JwtForwardingTest {
                 .header("X-User-Id", "spoofed")
                 .header("X-User-Roles", "ROLE_ADMIN").build();
         var filter = new JwtAuthFilter(service);
-        filter.apply(new JwtAuthFilter.Config()).filter(MockServerWebExchange.from(request), exchange -> {
+        var config = new JwtAuthFilter.Config();
+        config.setForwardBearer(path.startsWith("/api/auth/"));
+        filter.apply(config).filter(MockServerWebExchange.from(request), exchange -> {
             var headers = exchange.getRequest().getHeaders();
             assertEquals(forward ? "Bearer fixture" : null, headers.getFirst("Authorization"));
             assertEquals(List.of(account), headers.get("X-User-Id"));

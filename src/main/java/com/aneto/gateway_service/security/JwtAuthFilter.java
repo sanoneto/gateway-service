@@ -33,6 +33,15 @@ public class JwtAuthFilter extends AbstractGatewayFilterFactory<JwtAuthFilter.Co
     }
 
     public static class Config {
+        private boolean forwardBearer;
+
+        public boolean isForwardBearer() {
+            return forwardBearer;
+        }
+
+        public void setForwardBearer(boolean forwardBearer) {
+            this.forwardBearer = forwardBearer;
+        }
     }
 
     @Override
@@ -56,7 +65,7 @@ public class JwtAuthFilter extends AbstractGatewayFilterFactory<JwtAuthFilter.Co
             }
 
             Claims claims = jwtService.extractAllClaims(token);
-            ServerWebExchange mutatedExchange = addClaimsToHeaders(exchange, claims);
+            ServerWebExchange mutatedExchange = addClaimsToHeaders(exchange, claims, config.isForwardBearer());
 
             return chain.filter(mutatedExchange);
         };
@@ -69,7 +78,7 @@ public class JwtAuthFilter extends AbstractGatewayFilterFactory<JwtAuthFilter.Co
         return response.setComplete();
     }
 
-    private ServerWebExchange addClaimsToHeaders(ServerWebExchange exchange, Claims claims) {
+    private ServerWebExchange addClaimsToHeaders(ServerWebExchange exchange, Claims claims, boolean forwardBearer) {
         String subject = claims.getSubject();
         String userPublicId = resolveUserPublicId(claims, subject);
         String username = firstNonBlank(claims.get("username", String.class), subject);
@@ -97,7 +106,7 @@ public class JwtAuthFilter extends AbstractGatewayFilterFactory<JwtAuthFilter.Co
             headers.set("X-User-Roles", rolesHeader);
             if (userPublicId != null) headers.set("X-User-Id", userPublicId);
             if (username != null) headers.set("X-User-Name", username);
-            if (!requiresVerifiedIdentityDownstream(path)) headers.remove(HttpHeaders.AUTHORIZATION);
+            if (!forwardBearer && !requiresVerifiedIdentityDownstream(path)) headers.remove(HttpHeaders.AUTHORIZATION);
         });
 
         ServerHttpRequest mutatedRequest = requestBuilder.build();
