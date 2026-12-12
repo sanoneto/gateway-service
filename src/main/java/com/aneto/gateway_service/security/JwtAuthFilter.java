@@ -106,7 +106,8 @@ public class JwtAuthFilter extends AbstractGatewayFilterFactory<JwtAuthFilter.Co
 
     private boolean requiresVerifiedIdentityDownstream(String path) {
         return isUnder(path, "/api/v1/training") || isUnder(path, "/api/v1/planos")
-                || isUnder(path, "/api/planos") || isUnder(path, "/api/admin/exercises");
+                || isUnder(path, "/api/planos") || isUnder(path, "/api/admin/exercises")
+                || isUnder(path, "/api/registros-treino") || isUnder(path, "/api/planosPagamento");
     }
 
     private boolean isUnder(String path, String prefix) {
