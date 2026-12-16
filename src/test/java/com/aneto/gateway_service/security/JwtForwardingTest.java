@@ -24,6 +24,12 @@ class JwtForwardingTest {
             "/api/planosPagamento/socio/5, true",
             "/api/precos-pt/5, true",
             "/api/registos/perfil, true",
+            "/api/registos/all, true",
+            "/api/auditoria/registo/fixture, true",
+            "/api/v1/orcamento/2026-01, true",
+            "/api/admin/expenses/fixture, true",
+            "/api/v1/admin/monitoring/email/logs, true",
+            "/api/email/send, true",
             "/api/auth/logout/fixture, true",
             "/api/auth/mfa-setup, true",
             "/api/v1/concertos, false"

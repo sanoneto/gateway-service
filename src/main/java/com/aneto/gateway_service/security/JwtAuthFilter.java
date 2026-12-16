@@ -96,11 +96,13 @@ public class JwtAuthFilter extends AbstractGatewayFilterFactory<JwtAuthFilter.Co
                 : List.of("ROLE_ESTAGIÁRIO");
 
         String rolesHeader = String.join(",", prefixedRoles);
-        LOGGER.info("X-User-Id enviado para downstream: {} | Roles: {}", userPublicId, rolesHeader);
 
         String path = exchange.getRequest().getPath().pathWithinApplication().value();
         ServerHttpRequest.Builder requestBuilder = exchange.getRequest().mutate().headers(headers -> {
             headers.remove("X-User-Id");
+            headers.remove("X-User-Public-Id");
+            headers.remove("X-User-Role");
+            headers.remove("X-Internal-Key");
             headers.remove("X-User-Name");
             headers.remove("X-User-Roles");
             headers.set("X-User-Roles", rolesHeader);
@@ -114,7 +116,9 @@ public class JwtAuthFilter extends AbstractGatewayFilterFactory<JwtAuthFilter.Co
     }
 
     private boolean requiresVerifiedIdentityDownstream(String path) {
-        return isUnder(path, "/api/registos/perfil") || isUnder(path, "/api/v1/training") || isUnder(path, "/api/v1/planos")
+        return isUnder(path, "/api/registos") || isUnder(path, "/api/auditoria")
+                || isUnder(path, "/api/email") || isUnder(path, "/api/v1/admin/monitoring")
+                || isUnder(path, "/api/admin/expenses") || isUnder(path, "/api/v1/orcamento") || isUnder(path, "/api/v1/training") || isUnder(path, "/api/v1/planos")
                 || isUnder(path, "/api/planos") || isUnder(path, "/api/admin/exercises")
                 || isUnder(path, "/api/registros-treino") || isUnder(path, "/api/planosPagamento")
                 || isUnder(path, "/api/precos-pt");
