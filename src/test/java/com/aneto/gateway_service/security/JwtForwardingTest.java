@@ -23,6 +23,7 @@ class JwtForwardingTest {
             "/api/registros-treino/todos, true",
             "/api/planosPagamento/socio/5, true",
             "/api/precos-pt/5, true",
+            "/api/registos/perfil, true",
             "/api/auth/logout/fixture, true",
             "/api/auth/mfa-setup, true",
             "/api/v1/concertos, false"
