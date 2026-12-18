@@ -30,6 +30,16 @@ spring:
             - AddResponseHeader=X-Gateway, RegistoHorasGateway
             - RemoveRequestHeader=Cookie
           routes:
+            - id: socket-auth
+              uri: "${URI_AUTH_SOCKET:ws://localhost:9095}"
+              predicates:
+                - Path=/socket.io/
+                - Method=GET
+                - Header=Upgrade, (?i)websocket
+                - Query=transport, websocket
+                - Query=EIO, 4
+              filters:
+                - RemoveRequestHeader=Authorization
             # 1. ROTA PÚBLICA (Registo Horas)
             - id: registo-horas-public
               uri: "${URI_REGISTO_HORAS:http://localhost:8083}"

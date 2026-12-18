@@ -11,6 +11,7 @@ import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.reactive.CorsConfigurationSource;
 import org.springframework.web.cors.reactive.UrlBasedCorsConfigurationSource;
 
+import org.springframework.security.web.server.util.matcher.ServerWebExchangeMatcher.MatchResult;
 import java.util.Arrays;
 import java.util.List;
 
@@ -39,6 +40,17 @@ public class SecurityConfig {
                 // 3. Regras de Autorização
                 .authorizeExchange(exchanges -> exchanges
                         // PERMISSÃO CRÍTICA: Permite SEMPRE requisições HTTP OPTIONS (Preflight)
+                        .matchers(exchange -> {
+                            var request = exchange.getRequest();
+                            var params = request.getQueryParams();
+                            return HttpMethod.GET.equals(request.getMethod())
+                                    && "/socket.io/".equals(request.getURI().getRawPath())
+                                    && "websocket".equalsIgnoreCase(request.getHeaders().getUpgrade())
+                                    && "4".equals(params.getFirst("EIO"))
+                                    && "websocket".equals(params.getFirst("transport"))
+                                    && !params.containsKey("token")
+                                    ? MatchResult.match() : MatchResult.notMatch();
+                        }).permitAll()
                         .pathMatchers(HttpMethod.OPTIONS, "/**").permitAll()
 
                         // Rotas Públicas
