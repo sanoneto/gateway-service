@@ -40,6 +40,13 @@ spring:
                 - Query=EIO, 4
               filters:
                 - RemoveRequestHeader=Authorization
+            - id: bloqueio-interno
+              uri: "no://op"
+              predicates:
+                - Path=/internal, /internal/**
+              filters:
+                - SetStatus=404
+
             # 1. ROTA PÚBLICA (Registo Horas)
             - id: registo-horas-public
               uri: "${URI_REGISTO_HORAS:http://localhost:8083}"
@@ -63,6 +70,29 @@ spring:
                   args:
                     forwardBearer: true
 
+            - id: contabilista-publico
+              uri: "${URI_REGISTO_HORAS:http://localhost:8083}"
+              predicates:
+                - Path=/api/v1/contabilista/**
+              filters:
+                - name: RequestSize
+                  args:
+                    maxSize: 16KB
+                - RemoveRequestHeader=X-User-Id
+                - RemoveRequestHeader=X-User-Name
+                - RemoveRequestHeader=X-User-Roles
+                - RemoveRequestHeader=X-Proact-Email-Key
+
+            - id: contabilista-resend-webhook
+              uri: "${URI_MAIL_SERVICE:http://localhost:8082}"
+              predicates:
+                - Path=/api/v1/webhooks/resend/faturas
+                - Method=POST
+              filters:
+                - name: RequestSize
+                  args:
+                    maxSize: 64KB
+
             # 4. MAIL SERVICE
             - id: mail-service
               uri: "${URI_MAIL_SERVICE:http://localhost:8082}"
@@ -75,7 +105,7 @@ spring:
             - id: registo-horas-service
               uri: "${URI_REGISTO_HORAS:http://localhost:8083}"
               predicates:
-                - Path=/api/registos/**, /api/auditoria/**, /api/ausencias/**, /api/v1/training/**, /api/v1/concertos/**, /api/v1/cinema/**, /api/v1/perfil/**, /api/v1/eventos/**, /api/v1/planos/**, /api/planos/**, /api/v1/orcamento, /api/v1/orcamento/**, /api/admin/expenses, /api/admin/expenses/**, /api/v1/admin/monitoring/**, /api/admin/exercises/**, /api/precos-pt/**, /api/registros-treino/**, /api/planosPagamento/**
+                - Path=/api/registos/**, /api/v1/empresas, /api/v1/empresas/**, /api/auditoria/**, /api/ausencias/**, /api/v1/training/**, /api/v1/concertos/**, /api/v1/cinema/**, /api/v1/perfil/**, /api/v1/eventos/**, /api/v1/planos/**, /api/planos/**, /api/v1/orcamento, /api/v1/orcamento/**, /api/admin/expenses, /api/admin/expenses/**, /api/v1/admin/monitoring/**, /api/admin/exercises/**, /api/precos-pt/**, /api/registros-treino/**, /api/planosPagamento/**
               filters:
                 - JwtAuthFilter
 

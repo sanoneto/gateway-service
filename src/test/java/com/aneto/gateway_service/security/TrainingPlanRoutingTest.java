@@ -179,4 +179,9 @@ class TrainingPlanRoutingTest {
             throw new IllegalStateException("Could not start the isolated downstream HTTP server", exception);
         }
     }
+    @Test
+    void fiscalRoutes() throws Exception {
+        assertRejectedBeforeDownstream("GET", "/api/v1/empresas", "", "");
+        assertForwarded("GET", "/api/v1/empresas", "", signedToken(SIGNING_KEY, Instant.now().plusSeconds(120)));
+    }
 }
