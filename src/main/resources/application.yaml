@@ -17,7 +17,7 @@ app:
     cors:
       allowed-origins: "http://localhost:5173,http://localhost:4173,https://treg-app.vercel.app,https://www.sanoneto.com,https://www.liveproact.com,http://treg-aneto.com:8085,http://treg-aneto.com"
       allowed-methods: "GET,POST,PUT,DELETE,OPTIONS,PATCH"
-      allowed-headers: "Authorization,Content-Type,X-User-Roles,X-User-Id,X-Google-Token"
+      allowed-headers: "Authorization,Content-Type,X-User-Roles,X-User-Id,X-Google-Token,Idempotency-Key"
 
 spring:
   application:
@@ -30,6 +30,23 @@ spring:
             - AddResponseHeader=X-Gateway, RegistoHorasGateway
             - RemoveRequestHeader=Cookie
           routes:
+            - id: socket-auth
+              uri: "${URI_AUTH_SOCKET:ws://localhost:9095}"
+              predicates:
+                - Path=/socket.io/
+                - Method=GET
+                - Header=Upgrade, (?i)websocket
+                - Query=transport, websocket
+                - Query=EIO, 4
+              filters:
+                - RemoveRequestHeader=Authorization
+            - id: bloqueio-interno
+              uri: "no://op"
+              predicates:
+                - Path=/internal, /internal/**
+              filters:
+                - SetStatus=404
+
             # 1. ROTA PÚBLICA (Registo Horas)
             - id: registo-horas-public
               uri: "${URI_REGISTO_HORAS:http://localhost:8083}"
@@ -49,7 +66,32 @@ spring:
               predicates:
                 - Path=/api/auth/mfa-setup, /api/auth/mfa-activate, /api/auth/mfa-status, /api/v1/profile, /api/v1/profile/**, /api/v1/vault, /api/v1/vault/**, /api/auth/users/**, /api/v1/projects/**, /api/auth/desvincular-telegram/**, /api/auth/telegram-id/**, /api/auth/logout/**, /api/admin/telegram/**
               filters:
-                - JwtAuthFilter
+                - name: JwtAuthFilter
+                  args:
+                    forwardBearer: true
+
+            - id: contabilista-publico
+              uri: "${URI_REGISTO_HORAS:http://localhost:8083}"
+              predicates:
+                - Path=/api/v1/contabilista/**
+              filters:
+                - name: RequestSize
+                  args:
+                    maxSize: 16KB
+                - RemoveRequestHeader=X-User-Id
+                - RemoveRequestHeader=X-User-Name
+                - RemoveRequestHeader=X-User-Roles
+                - RemoveRequestHeader=X-Proact-Email-Key
+
+            - id: contabilista-resend-webhook
+              uri: "${URI_MAIL_SERVICE:http://localhost:8082}"
+              predicates:
+                - Path=/api/v1/webhooks/resend/faturas
+                - Method=POST
+              filters:
+                - name: RequestSize
+                  args:
+                    maxSize: 64KB
 
             # 4. MAIL SERVICE
             - id: mail-service
@@ -63,7 +105,7 @@ spring:
             - id: registo-horas-service
               uri: "${URI_REGISTO_HORAS:http://localhost:8083}"
               predicates:
-                - Path=/api/registos/**, /api/ausencias/**, /api/v1/training/**, /api/v1/concertos/**, /api/v1/cinema/**, /api/v1/perfil/**, /api/v1/eventos/**, /api/v1/planos/**, /api/v1/orcamento, /api/v1/orcamento/**, /api/admin/expenses, /api/v1/admin/monitoring/**, /api/admin/exercises/**, /api/precos-pt/**, /api/registros-treino/**, /api/planosPagamento/**
+                - Path=/api/registos/**, /api/v1/empresas, /api/v1/empresas/**, /api/auditoria/**, /api/ausencias/**, /api/v1/training/**, /api/v1/concertos/**, /api/v1/cinema/**, /api/v1/perfil/**, /api/v1/eventos/**, /api/v1/planos/**, /api/planos/**, /api/v1/orcamento, /api/v1/orcamento/**, /api/admin/expenses, /api/admin/expenses/**, /api/v1/admin/monitoring/**, /api/admin/exercises/**, /api/precos-pt/**, /api/registros-treino/**, /api/planosPagamento/**
               filters:
                 - JwtAuthFilter
 

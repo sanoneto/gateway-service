@@ -1,0 +1,46 @@
+# Overlay for the final Coolify composition. Service names must match the base.
+services:
+  gateway:
+    networks: !override [coolify, api]
+    ports: !override []
+    environment:
+      URI_AUTH_SOCKET: ws://auth:9095
+      URI_AUTH_SERVICE: http://auth:8081
+      URI_REGISTO_HORAS: http://registo:8083
+      URI_MAIL_SERVICE: http://email:8082
+      BILLING_SERVICE_URL: http://billing:8084
+    labels:
+      traefik.docker.network: coolify
+  auth:
+    networks: !override [api, pg, mq, auth_out]
+    ports: !override []
+    environment:
+      SOCKET_IO_PORT: "9095"
+  registo:
+    networks: !override [api, pg, mq, cache, registo_out]
+    ports: !override []
+  billing:
+    networks: !override [api, pg, mq, cache, billing_out]
+    ports: !override []
+  email:
+    networks: !override [api, pg, mq, email_out]
+    ports: !override []
+  postgres:
+    networks: !override [pg]
+    ports: !override []
+  redis:
+    networks: !override [cache]
+    ports: !override []
+  rabbitmq:
+    networks: !override [mq]
+    ports: !override []
+networks:
+  coolify: {external: true}
+  api: {internal: true}
+  pg: {internal: true}
+  mq: {internal: true}
+  cache: {internal: true}
+  auth_out: {}
+  registo_out: {}
+  billing_out: {}
+  email_out: {}
