@@ -187,6 +187,8 @@ class TrainingPlanRoutingTest {
     @Test
     void fiscalRoutes() throws Exception {
         assertRejectedBeforeDownstream("GET", "/api/v1/empresas", "", "");
+        assertRejectedBeforeDownstream("GET", "/api/v1/eventos", "", "");
         assertForwarded("GET", "/api/v1/empresas", "", signedToken(SIGNING_KEY, Instant.now().plusSeconds(120)));
+        assertForwarded("GET", "/api/v1/eventos", "", signedToken(SIGNING_KEY, Instant.now().plusSeconds(120)));
     }
 }
