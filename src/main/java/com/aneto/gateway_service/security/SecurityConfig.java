@@ -80,17 +80,13 @@ public class SecurityConfig {
                 ? List.of("*")
                 : Arrays.stream(allowedHeadersRaw.split(",")).map(String::trim).toList();
 
-        // Configura permissões dinâmicas (funciona com portas variáveis como 4173 e 5173)
-        configuration.setAllowedOriginPatterns(List.of(
-                "http://localhost:*",
-                "https://*.vercel.app",
-                "https://www.sanoneto.com",
-                "https://www.liveproact.com",
-                "http://treg-aneto.com*"
-        ));
-
+        configuration.setAllowedOrigins(origins.stream()
+                .filter(s -> s.startsWith("https://") || s.startsWith("http://localhost:") || s.startsWith("http://127.0.0.1:"))
+                .filter(s -> !s.contains("*")).toList());
         configuration.setAllowedMethods(methods);
-        configuration.setAllowedHeaders(headers);
+        var browserHeaders = new java.util.ArrayList<>(headers);
+        browserHeaders.add("X-ProAct-Web");
+        configuration.setAllowedHeaders(browserHeaders);
         configuration.setAllowCredentials(true);
         configuration.setMaxAge(3600L);
 

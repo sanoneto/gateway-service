@@ -34,7 +34,7 @@ public class JwtService {
         LOGGER.info("JwtService INICIALIZADO. Lendo chave secreta...");
 
         if (secret == null || secret.length() < 32) {
-            LOGGER.error("Chave secreta JWT ausente ou muito curta! Valor: {}", secret);
+            LOGGER.error("Chave JWT inválida");
             throw new IllegalStateException("Chave secreta inválida. Verifique jwt.secret no application.yaml");
         }
 
@@ -63,7 +63,7 @@ public class JwtService {
             LOGGER.error("ERRO JWT (EXPIRED): Token expirado.");
             return false;
         } catch (Exception e) {
-            LOGGER.error("ERRO JWT (GERAL): Falha ao decodificar/validar o token: {}", e.getMessage());
+            LOGGER.error("JWT inválido");
             return false;
         }
     }
