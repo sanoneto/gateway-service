@@ -50,6 +50,7 @@ class TrainingPlanRoutingTest {
         registry.add("management.server.port", () -> 0);
         registry.add("server.address", () -> "127.0.0.1");
         registry.add("management.server.address", () -> "127.0.0.1");
+        registry.add("URI_AUTH_SERVICE", () -> "http://127.0.0.1:" + DOWNSTREAM.getAddress().getPort());
         registry.add("URI_REGISTO_HORAS",
                 () -> "http://127.0.0.1:" + DOWNSTREAM.getAddress().getPort());
     }
@@ -149,6 +150,10 @@ class TrainingPlanRoutingTest {
     private static HttpServer startDownstream() {
         try {
             var server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+            server.createContext("/internal/session/identity", exchange -> {
+                exchange.sendResponseHeaders(204, -1);
+                exchange.close();
+            });
             server.createContext("/", exchange -> {
                 try (exchange) {
                     var headers = exchange.getRequestHeaders();
